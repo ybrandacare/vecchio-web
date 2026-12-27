@@ -1,0 +1,26 @@
+# Regenera la web con el stock de la planilla y la publica en GitHub Pages.
+# Corre al subir cambios, cada hora, y al instante cuando el panel avisa un cambio (repository_dispatch).
+name: Publicar web
+on:
+  push: { branches: [main] }
+  schedule: [{ cron: "0 * * * *" }]
+  repository_dispatch: { types: [stock-actualizado] }
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node build.js
+        env:
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          STAGING: ${{ vars.STAGING }}
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - uses: actions/deploy-pages@v4
